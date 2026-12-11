@@ -6,6 +6,9 @@ const NETLIFY_CONTEXT = (globalThis as { process?: { env: Record<string, string 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
+  // Samo za `npm run dev`. Bez zadane adrese Nuxt 4.6 daje `{}`, a @nuxt/cli 4.0 tada pada
+  // ("options.hostname.toLowerCase is not a function").
+  devServer: { host: 'localhost' },
   css: ['~/assets/css/main.css'],
   // Komponente se zovu samo po imenu datoteke, bez prefiksa mape.
   components: [{ path: '~/components', pathPrefix: false }],

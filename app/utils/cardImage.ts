@@ -4,7 +4,7 @@
 // UVEDENO PROBNO (studeni 2026.). Transformacije se naplaćuju po broju različitih originalnih slika mjesečno
 // (Pro plan ima 100 uključenih, zatim se plaća po 1000). Za POVRATAK na originalne slike postavi
 // CARD_IMAGE_RESIZE = false: kartica tada koristi originalnu adresu i nema srcset. Ništa drugo ne treba mijenjati.
-export const CARD_IMAGE_RESIZE = true
+export const CARD_IMAGE_RESIZE = false
 
 // Širine za srcset: mobitel (2 stupca), tablet i računalo (4 stupca), uz zaslone veće gustoće.
 const CARD_WIDTHS = [300, 450, 600, 800]
