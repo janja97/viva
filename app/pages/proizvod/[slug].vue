@@ -124,6 +124,10 @@ function availability(item: ProductColor) {
 // Model je ProductGroup, a svaka boja (sa svojim URL-om) njegova varijanta, po Googleovom pravilu za varijante na više stranica.
 // Svaka stranica boje nosi cijelu grupu; Google iz url-a zna koja je varijanta ova stranica. Boje bez slike se preskaču.
 const variants = colors.filter((item) => item.id === color.id || item.images.length)
+const groupId = productGroupJsonLdId(product.sku, product.id)
+// Proizvodi nemaju vlastitu marku, pa je marka naziv trgovine (isto kao brand u Merchant feedu).
+// Interni brend iz product_internal se nikad ne šalje.
+const brand = { '@type': 'Brand', name: useRuntimeConfig().public.siteName }
 
 function variantJsonLd(item: ProductColor) {
   const variantUrl = `${origin}${PRODUCT_PATH}/${item.slug}`
@@ -132,11 +136,13 @@ function variantJsonLd(item: ProductColor) {
     '@type': 'Product',
     '@id': `${variantUrl}#product`,
     name: `${product.name} ${item.name}`,
+    brand,
     color: item.base_color ?? item.name,
     // Veličine koje su na stanju (Google ih koristi kod varijanti odjeće i obuće).
     ...(inStock.length && { size: inStock }),
     image: item.images.map((image) => image.url),
     url: variantUrl,
+    inProductGroupWithID: groupId,
     offers: offerJsonLd(item, variantUrl),
   }
 }
@@ -156,18 +162,27 @@ function offerJsonLd(item: ProductColor, offerUrl: string) {
         '@type': 'OfferShippingDetails',
         shippingRate: { '@type': 'MonetaryAmount', value: storeSettings.shippingFor(currentPrice).toFixed(2), currency: CURRENCY_CODE },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: DELIVERY.countryCode },
+        // Priprema + put kurirom daju ukupno DELIVERY.minDays do DELIVERY.maxDays dana.
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
-          transitTime: { '@type': 'QuantitativeValue', minValue: DELIVERY.minDays, maxValue: DELIVERY.maxDays, unitCode: 'DAY' },
+          handlingTime: { '@type': 'QuantitativeValue', minValue: DELIVERY.handlingDays, maxValue: DELIVERY.handlingDays, unitCode: 'DAY' },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: DELIVERY.minDays - DELIVERY.handlingDays,
+            maxValue: DELIVERY.maxDays - DELIVERY.handlingDays,
+            unitCode: 'DAY',
+          },
         },
       },
-      // Samo zamjena (bez povrata novca), u roku od EXCHANGE.days dana.
+      // Samo zamjena (bez povrata novca), u roku od EXCHANGE.days dana, u trgovini i besplatno.
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: DELIVERY.countryCode,
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: EXCHANGE.days,
         refundType: 'https://schema.org/ExchangeRefund',
+        returnMethod: EXCHANGE.inStoreOnly ? 'https://schema.org/ReturnInStore' : 'https://schema.org/ReturnByMail',
+        returnFees: EXCHANGE.free ? 'https://schema.org/FreeReturn' : 'https://schema.org/ReturnFeesCustomerResponsibility',
       },
     }),
   }
@@ -182,7 +197,8 @@ useHead({
         '@type': 'ProductGroup',
         name: product.name,
         // Sve boje istog proizvoda dijele šifru, pa Google zna da su varijante jednog modela.
-        productGroupID: product.sku,
+        productGroupID: groupId,
+        brand,
         category: category.name,
         description,
         ...(product.material && { material: product.material }),

@@ -41,6 +41,8 @@ export const DELIVERY = {
   countryCode: 'BA',
   minDays: 3,
   maxDays: 5,
+  // Za Google se ukupno trajanje (minDays do maxDays) dijeli na pripremu u trgovini i put kurirom.
+  handlingDays: 1,
   // Online plaćanja nema: kupac plaća kuriru pri preuzimanju (pouzećem).
   payment: 'pouzećem',
 }
@@ -63,8 +65,11 @@ export const DELIVERY_METHODS: { value: DeliveryMethod; label: string; hint: str
 export const deliveryMethodLabel = (value: DeliveryMethod | null | undefined) => DELIVERY_METHOD_LABELS[value ?? 'delivery'] ?? DELIVERY_METHOD_LABELS.delivery
 
 // Zamjena (stranica /povrat-i-zamjena i Product JSON-LD). Povrata novca nema, samo zamjena.
+// Zamjena ide samo u trgovini u Mepas Mallu i besplatna je (potvrdila vlasnica, prosinac 2026.).
 export const EXCHANGE = {
   days: 15,
+  inStoreOnly: true,
+  free: true,
 }
 
 export const WEEK_DAYS: { value: WeekDay; label: string; short: string }[] = [

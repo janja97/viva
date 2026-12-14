@@ -63,7 +63,8 @@ const UPDATED = '24. 11. 2026.'
     <section>
       <h2>Zamjena</h2>
       <p>
-        Proizvod možete zamijeniti u roku od {{ EXCHANGE.days }} dana od preuzimanja, ako nema tragova nošenja.
+        Proizvod možete zamijeniti u roku od {{ EXCHANGE.days }} dana od preuzimanja, ako nema tragova nošenja. Zamjena se radi
+        besplatno, u našoj trgovini u Mostaru.
         <NuxtLink to="/povrat-i-zamjena" class="underline underline-offset-4 hover:text-gold">Kako ide zamjena</NuxtLink>
       </p>
     </section>

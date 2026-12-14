@@ -1,8 +1,14 @@
 import { COMPANY, STORE } from '~/config/store'
+import { slugify } from '~/utils/slugify'
 import type { StoreSettings } from '~/types/database'
 
 // Stalna oznaka trgovine u JSON-LD-u. Proizvodi je navode kao prodavatelja, pa Google zna da je to ista trgovina.
 export const storeJsonLdId = (url: string) => `${url}/#store`
+
+// productGroupID za Google: šifra bez razmaka i posebnih znakova ("AURORA SUNNY – bordo" -> "AURORA-SUNNY-BORDO"),
+// jer Google takve šifre odbija. Bez šifre ostaje id proizvoda.
+export const productGroupJsonLdId = (sku: string | null | undefined, productId: string) =>
+  slugify(sku ?? '').toUpperCase() || productId
 
 // Podaci o trgovini za Google. Telefon, e-mail i mreže ulaze tek kad su upisani u postavkama, a zatvoreni dani se izostavljaju.
 // Koordinate, raspon cijena i fotografija ulaze tek kad su upisani u STORE.
