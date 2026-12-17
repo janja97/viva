@@ -181,18 +181,12 @@ export function useShop() {
   }
 
   async function fetchProduct(slug: string) {
-    const { data: match, error: matchError } = await supabase
-      .from('product_colors')
-      .select('product_id')
-      .eq('slug', slug)
-      .maybeSingle()
-    if (matchError) throw matchError
-    if (!match) return null
-
+    // Jedan upit umjesto dva: `match` je ista tablica boja, samo za traženje proizvoda po slugu boje,
+    // a `product_colors` ostaju sve boje proizvoda (brže otvaranje stranice proizvoda).
     const { data: product, error } = await supabase
       .from('products')
-      .select('*, categories!products_category_id_fkey!inner(name, slug, is_active), product_colors(*, product_sizes(*), product_images(*))')
-      .eq('id', match.product_id)
+      .select('*, categories!products_category_id_fkey!inner(name, slug, is_active), product_colors(*, product_sizes(*), product_images(*)), match:product_colors!inner(slug)')
+      .eq('match.slug', slug)
       .eq('categories.is_active', true)
       .eq('is_visible', true)
       .maybeSingle()

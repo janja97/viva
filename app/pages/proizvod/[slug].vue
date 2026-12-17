@@ -8,12 +8,18 @@ definePageMeta({ key: (route) => route.fullPath, middleware: 'archived-product' 
 
 const route = useRoute()
 const slug = route.params.slug as string
-const { fetchProduct, fetchCards, fetchCategories } = useShop()
+const { fetchProduct, fetchCards } = useShop()
 const { siteUrl } = useRuntimeConfig().public
 const origin = (siteUrl || useRequestURL().origin).replace(/\/$/, '')
 
 const storeSettings = useStoreSettings()
-const { data } = await useAsyncData(`product-${slug}`, () => fetchProduct(slug))
+// Proizvod je već pokrenuo middleware archived-product, a kategorije dijelimo s izbornikom (site-categories),
+// pa se ništa od toga ne čeka jedno za drugim.
+const prefetched = takeProductPrefetch(slug)
+const [{ data }, { data: allCategories }] = await Promise.all([
+  useAsyncData(`product-${slug}`, () => prefetched ?? fetchProduct(slug)),
+  useSiteCategories(),
+])
 
 if (!data.value) {
   throw createError({ statusCode: 404, message: 'Proizvod nije pronađen', fatal: true })
@@ -21,8 +27,6 @@ if (!data.value) {
 
 const { product, colors, color } = data.value
 const category = product.categories
-
-const { data: allCategories } = await useAsyncData('shop-categories', fetchCategories)
 // Nadređene kategorije glavne kategorije proizvoda, za putanju.
 const parents = categoryPath(allCategories.value ?? [], product.category_id).slice(0, -1)
 
