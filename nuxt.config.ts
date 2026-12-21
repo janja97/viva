@@ -3,6 +3,20 @@ import tailwindcss from '@tailwindcss/vite'
 // Netlify pri izgradnji postavlja CONTEXT: production, deploy-preview ili branch-deploy. Projekt nema Node tipove.
 const NETLIFY_CONTEXT = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CONTEXT ?? ''
 
+// Stari slug kategorije > novi (Search Console javlja 404 za stare adrese).
+const OLD_CATEGORY_REDIRECTS: Record<string, string> = {
+  'svecano': 'svecane-haljine',
+  'elegantne-haljine': 'svecane-haljine',
+  'vecernje-haljine': 'svecane-haljine',
+  'lagane-haljine': 'lezerne-haljine',
+  'poslovno': 'lezerne-haljine',
+  'kompleti-i-sakoi': 'zenska-odijela',
+  'odijela': 'zenska-odijela',
+  'cipele': 'obuca',
+  'sandale-na-petu': 'obuca',
+  'torbice-pisma': 'torbice',
+}
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
@@ -81,5 +95,13 @@ export default defineNuxtConfig({
     '/merchant-feed.xml': { isr: 3600 },
     // Sažetak trgovine za AI asistente (server/routes/llms.txt.ts).
     '/llms.txt': { isr: 3600 },
+    // Stare adrese kategorija (katalog prije studenog 2026.), koje Google još traži: 301 na nove.
+    // Ne stvaraj kategoriju s ovim slugom, jer bi je preusmjerenje skrilo.
+    ...Object.fromEntries(
+      Object.entries(OLD_CATEGORY_REDIRECTS).map(([from, to]) => [
+        `/kategorija/${from}`,
+        { redirect: { to: `/kategorija/${to}`, statusCode: 301 } },
+      ]),
+    ),
   },
 })
