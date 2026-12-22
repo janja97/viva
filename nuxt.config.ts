@@ -56,7 +56,7 @@ export default defineNuxtConfig({
       supabaseUrl: '',
       supabasePublishableKey: '',
       siteUrl: '',
-      siteName: 'Viva',
+      siteName: 'Boutique Viva',
       // Netlifyjev pregled grane ili PR-a (ne produkcija): stranice tada imaju noindex, a robots.txt zabranjuje sve.
       // Netlify sam postavlja CONTEXT pri izgradnji.
       previewDeploy: ['branch-deploy', 'deploy-preview'].includes(NETLIFY_CONTEXT),

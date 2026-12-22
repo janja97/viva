@@ -2,7 +2,7 @@
 const { siteName, supabaseUrl } = useRuntimeConfig().public
 
 useHead({
-  titleTemplate: (title) => (title ? `${title} | ${siteName}` : siteName),
+  titleTemplate: (title) => pageTitle(title, siteName),
   // Slike proizvoda i podaci dolaze sa Supabasea, pa se veza otvara odmah (brže prve slike).
   link: supabaseUrl ? [{ rel: 'preconnect', href: supabaseUrl, crossorigin: '' }, { rel: 'dns-prefetch', href: supabaseUrl }] : [],
 })

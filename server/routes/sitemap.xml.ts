@@ -41,6 +41,8 @@ export default defineEventHandler(async (event) => {
         if (link.categories) categorySlugs.add(link.categories.slug)
       }
       for (const color of product.product_colors) {
+        // Boja bez slike je prazna stranica koju Google ne indeksira, pa ne troši njegovo vrijeme (kao u Merchant feedu).
+        if (!color.product_images.length) continue
         const images = [...color.product_images]
           .sort((a, b) => a.sort_order - b.sort_order)
           .slice(0, MAX_IMAGES_PER_URL)

@@ -60,11 +60,27 @@ const dressLength = DRESS_LENGTHS.find((item) => item.value === product.dress_le
 const heelHeight = HEEL_HEIGHTS.find((item) => item.value === product.heel_height)?.label
 
 // "Kompletirajte izgled": proizvodi iz kategorija koje idu uz ovu (COMPLETE_LOOK), naizmjence po kategoriji.
-// Bez pravila, ili ako tamo nema proizvoda, najnoviji proizvodi. Greška ovdje ne smije srušiti stranicu.
-const { data: related } = await useAsyncData(`related-${slug}`, () => completeLook().catch((error) => {
-  console.error(error)
-  return []
-}))
+// Bez pravila, ili ako tamo nema proizvoda, najnoviji proizvodi.
+// "Slični modeli": najnoviji iz iste kategorije, bez ovog proizvoda. Daju poveznice na srodne proizvode,
+// pa Google do njih dolazi i bez listanja dugih popisa kategorija.
+// Oba se učitavaju istodobno, a greška ne smije srušiti stranicu.
+function withoutError<T>(promise: Promise<T[]>) {
+  return promise.catch((error) => {
+    console.error(error)
+    return [] as T[]
+  })
+}
+const isOtherProduct = (card: { colors: { id: string }[] }) => !card.colors.some((item) => item.id === color.id)
+
+const [{ data: related }, { data: similar }] = await Promise.all([
+  useAsyncData(`related-${slug}`, () => withoutError(completeLook())),
+  useAsyncData(`similar-${slug}`, () => withoutError(similarModels())),
+])
+
+async function similarModels() {
+  const { cards } = await fetchCards({ pageSize: 10, categoryIds: [product.category_id] })
+  return cards.filter(isOtherProduct).slice(0, 8)
+}
 
 async function completeLook() {
   const categories = allCategories.value ?? []
@@ -75,7 +91,7 @@ async function completeLook() {
     if (!target) return []
     return (await fetchCards({ pageSize: 4, categoryIds: [target.id, ...descendantIds(categories, target.id)] })).cards
   }))
-  const isOther = (card: { colors: { id: string }[] }) => !card.colors.some((item) => item.id === color.id)
+  const isOther = isOtherProduct
   // Jedna kartica iz svake kategorije redom, pa sljedeća.
   const mixed = Array.from({ length: 4 }, (_, index) => groups.map((group) => group[index]))
     .flat()
@@ -84,6 +100,20 @@ async function completeLook() {
   const { cards } = await fetchCards({ pageSize: 8 })
   return cards.filter(isOther).slice(0, 4)
 }
+
+// Tekst za proizvod bez vlastitog opisa (stvarni podaci i pravila kupnje), da stranica nije samo naziv i cijena.
+const fallbackText = product.description?.trim()
+  ? ''
+  : productFallbackText({
+      name: product.name,
+      colorName: color.name,
+      categoryName: category.name,
+      storeOnly: product.store_only,
+      dressLength: product.dress_length,
+      heelHeight: product.heel_height,
+      sizesInStock: color.sizes.filter((size) => size.quantity > 0).map((size) => size.size),
+      storeName: useRuntimeConfig().public.siteName,
+    })
 
 const seoInput = {
   name: product.name,
@@ -244,13 +274,16 @@ useHead({
 
       <div class="md:sticky md:top-28 md:self-start">
         <p class="text-xs font-medium uppercase tracking-[0.24em] text-gold">{{ category.name }}</p>
-        <h1 class="mt-3 font-display text-5xl font-normal leading-[1.1] lg:text-6xl">{{ product.name }}</h1>
+        <h1 class="mt-3 font-display text-5xl font-normal leading-[1.1] lg:text-6xl">
+          {{ product.name }} <span class="text-muted">{{ color.name.toLowerCase() }}</span>
+        </h1>
         <p class="mt-3 flex flex-wrap items-baseline gap-x-3">
           <span class="text-2xl font-medium text-gold">{{ formatPrice(currentPrice) }}</span>
           <del v-if="isOnSale" class="text-muted">{{ formatPrice(regularPrice) }}</del>
         </p>
         <p class="mt-1 text-sm text-muted">Šifra: {{ product.sku }}</p>
         <div v-if="product.description" class="mt-5 whitespace-pre-line font-light leading-relaxed text-muted">{{ product.description }}</div>
+        <p v-else-if="fallbackText" class="mt-5 font-light leading-relaxed text-muted">{{ fallbackText }}</p>
 
         <div class="mt-7">
           <p class="text-xs font-medium uppercase tracking-[0.2em]">
@@ -281,6 +314,7 @@ useHead({
         </div>
 
         <ProductPurchase :color-id="color.id" :sizes="color.sizes" :store-only="product.store_only" :image="color.images[0]?.url ?? null" />
+        <ProductAskButtons :product-name="product.name" :color-name="color.name" :sku="product.sku" :url="url" />
 
         <ul class="mt-7 space-y-2 border-y border-line py-4 text-sm text-muted">
           <li>Dostupno u butiku · {{ STORE.mall }}, {{ STORE.city }}</li>
@@ -312,6 +346,11 @@ useHead({
         </div>
       </div>
     </article>
+
+    <section v-if="similar?.length" class="pb-20">
+      <SectionHeading :title="`Slični modeli: ${category.name.toLowerCase()}`" />
+      <ProductGrid :cards="similar" />
+    </section>
 
     <section v-if="related?.length" class="pb-20">
       <SectionHeading title="Kompletirajte izgled" />

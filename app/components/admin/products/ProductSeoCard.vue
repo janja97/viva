@@ -41,7 +41,7 @@ const previews = computed(() =>
     }
     return {
       id: color.id,
-      title: `${productSeoTitle(input)} | ${siteName}`,
+      title: pageTitle(productSeoTitle(input), siteName),
       url: `${origin}${PRODUCT_PATH}/${color.slug}`,
       description: productSeoDescription(input),
     }

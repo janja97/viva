@@ -1,5 +1,9 @@
 import type { StoreSettings, WeekDay } from '~/types/database'
 
+// Trgovina se zove Boutique Viva (siteName, NUXT_PUBLIC_SITE_NAME), a domena je vivafashion.ba.
+// Ostali nazivi pod kojima je kupci traže idu u JSON-LD kao alternateName, da ih Google poveže s istom trgovinom.
+export const SITE_ALT_NAMES = ['Viva', 'Viva Fashion', 'Viva Boutique', 'Viva Mostar']
+
 // Stalni podaci o trgovini (adresa i karta). Telefon, e-mail, mreže, radno vrijeme, poštarinu
 // i obavijest na vrhu weba admin mijenja na /admin/postavke (tablica store_settings, migracija 0029).
 export const STORE = {

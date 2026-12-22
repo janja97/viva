@@ -1,8 +1,9 @@
 import { PRODUCT_IMAGES_BUCKET } from '~/config/products'
 import type { Category } from '~/types/database'
 
-// Popisi se učitavaju po 12 (puni redovi za 2, 3 i 4 stupca), a sljedećih 12 kad kupac dođe do kraja (ShopListing).
-export const SHOP_PAGE_SIZE = 12
+// Popisi se učitavaju po 24 (puni redovi za 2, 3 i 4 stupca), a sljedećih 24 kad kupac dođe do kraja (ShopListing).
+// Više proizvoda u HTML-u sa servera znači da Google do svakog proizvoda dolazi u manje stranica popisa.
+export const SHOP_PAGE_SIZE = 24
 const SEARCH_LIMIT = 60
 
 export type ShopCard = {

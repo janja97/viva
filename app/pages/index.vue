@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { HOME_CLEARANCE, HOME_FAQ, HOME_NEW, HOME_SEASON } from '~/config/home'
 import { EXCLUSIVE_PROMO_PAGE } from '~/config/navigation'
+import { SITE_ALT_NAMES } from '~/config/store'
 
 const { siteName, siteUrl } = useRuntimeConfig().public
 const origin = (siteUrl || useRequestURL().origin).replace(/\/$/, '')
 
 usePageSeo({
-  title: 'Svečane i maturalne haljine Mostar | Mepas Mall',
+  title: 'Svečane i maturalne haljine u Mostaru',
   description: 'Butik svečane mode u Mepas Mallu u Mostaru: svečane i maturalne haljine, haljine za svadbu, ženska odijela, štikle, čizme i torbe. Za kupce iz BiH i Hrvatske.',
 })
 
@@ -38,6 +39,7 @@ useHead({
         '@context': 'https://schema.org',
         '@type': 'WebSite',
         name: siteName,
+        alternateName: SITE_ALT_NAMES,
         url: origin,
         inLanguage: 'hr-BA',
         publisher: { '@id': storeJsonLdId(origin) },

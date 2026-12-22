@@ -1,4 +1,4 @@
-import { COMPANY, STORE } from '~/config/store'
+import { COMPANY, SITE_ALT_NAMES, STORE } from '~/config/store'
 import { slugify } from '~/utils/slugify'
 import type { StoreSettings } from '~/types/database'
 
@@ -19,6 +19,7 @@ export function storeJsonLd(name: string, url: string, settings: StoreSettings) 
     '@type': 'ClothingStore',
     '@id': storeJsonLdId(url),
     name,
+    alternateName: SITE_ALT_NAMES,
     url,
     logo: `${url}/logo/logo-square.png`,
     image: STORE.photo ? `${url}${STORE.photo}` : `${url}/logo/logo-square.png`,

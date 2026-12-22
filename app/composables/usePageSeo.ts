@@ -20,14 +20,14 @@ export function usePageSeo({ title, description, image, imageAlt, type = 'websit
   // Ostali parametri (filtri, poredak) ne ulaze u canonical, ali stranica popisa ulazi,
   // inače Google ne bi indeksirao proizvode s druge i daljnjih stranica.
   // Računa se iznova jer popis mijenja stranicu bez novog učitavanja.
-  const url = computed(() => {
-    const pageNumber = Math.floor(Number(route.query.stranica))
-    return `${origin}${route.path}${pageNumber > 1 ? `?stranica=${pageNumber}` : ''}`
-  })
+  const pageNumber = computed(() => Math.floor(Number(route.query.stranica)) || 1)
+  const url = computed(() => `${origin}${route.path}${pageNumber.value > 1 ? `?stranica=${pageNumber.value}` : ''}`)
+  // Druga i daljnje stranice popisa imaju svoj naslov, da Google ne vidi isti naslov na više adresa.
+  const listTitle = computed(() => (pageNumber.value > 1 ? `${title} - stranica ${pageNumber.value}` : title))
   const hidden = noindex || Boolean(previewDeploy)
 
   useSeoMeta({
-    title,
+    title: listTitle,
     description,
     robots: hidden ? 'noindex, nofollow' : 'index, follow, max-image-preview:large',
     ogTitle: title,

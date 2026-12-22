@@ -25,7 +25,7 @@ export async function sendNewsletterCode(event: H3Event, email: string, code: Ne
     return false
   }
 
-  const siteName = config.public.siteName || 'Viva'
+  const siteName = config.public.siteName || 'Boutique Viva'
   const siteUrl = (config.public.siteUrl || getRequestURL(event).origin).replace(/\/$/, '')
   // Poveznica vodi na /odjava, gdje se odjava potvrđuje gumbom, pa je skeneri poveznica u e-mailu ne pokrenu sami.
   const unsubscribeUrl = `${siteUrl}/odjava?token=${encodeURIComponent(code.unsubscribe_token)}`
