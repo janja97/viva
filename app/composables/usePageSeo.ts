@@ -8,12 +8,14 @@ interface PageSeo {
   // Samo za proizvod: cijena za Facebook i Pinterest (product:price).
   price?: { amount: number; currency: string }
   noindex?: boolean
+  // Putanja koja je canonical umjesto ove (npr. glavna boja proizvoda za sve njegove boje).
+  canonicalPath?: string
 }
 
 // Svaka stranica poziva ovo kako bi imala naslov, opis, canonical i Open Graph.
 // Bez vlastite slike, link podijeljen na mrežama prikazuje logo.
 // Netlifyjev pregled grane (previewDeploy) nikad ne ide u Google, jer bi bio duplikat prave trgovine.
-export function usePageSeo({ title, description, image, imageAlt, type = 'website', price, noindex = false }: PageSeo) {
+export function usePageSeo({ title, description, image, imageAlt, type = 'website', price, noindex = false, canonicalPath }: PageSeo) {
   const { siteName, siteUrl, previewDeploy } = useRuntimeConfig().public
   const origin = (siteUrl || useRequestURL().origin).replace(/\/$/, '')
   const route = useRoute()
@@ -21,7 +23,9 @@ export function usePageSeo({ title, description, image, imageAlt, type = 'websit
   // inače Google ne bi indeksirao proizvode s druge i daljnjih stranica.
   // Računa se iznova jer popis mijenja stranicu bez novog učitavanja.
   const pageNumber = computed(() => Math.floor(Number(route.query.stranica)) || 1)
-  const url = computed(() => `${origin}${route.path}${pageNumber.value > 1 ? `?stranica=${pageNumber.value}` : ''}`)
+  const url = computed(() => canonicalPath
+    ? `${origin}${canonicalPath}`
+    : `${origin}${route.path}${pageNumber.value > 1 ? `?stranica=${pageNumber.value}` : ''}`)
   // Druga i daljnje stranice popisa imaju svoj naslov, da Google ne vidi isti naslov na više adresa.
   const listTitle = computed(() => (pageNumber.value > 1 ? `${title} - stranica ${pageNumber.value}` : title))
   const hidden = noindex || Boolean(previewDeploy)

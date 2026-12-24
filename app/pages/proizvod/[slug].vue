@@ -131,6 +131,8 @@ const seoInput = {
 const title = productSeoTitle(seoInput)
 const description = productSeoDescription(seoInput)
 const url = `${origin}${PRODUCT_PATH}/${color.slug}`
+// Sve boje istog proizvoda imaju canonical na glavnu boju (mainColor, isto u sitemapu i feedu).
+const canonicalPath = `${PRODUCT_PATH}/${(mainColor(colors) ?? color).slug}`
 
 usePageSeo({
   title,
@@ -138,6 +140,7 @@ usePageSeo({
   image: color.images[0]?.url,
   imageAlt: color.images[0]?.alt || `${product.name} ${color.name}`,
   type: 'product',
+  canonicalPath,
   price: { amount: currentPrice, currency: CURRENCY_CODE },
 })
 

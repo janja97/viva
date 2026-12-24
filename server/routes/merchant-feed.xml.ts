@@ -78,8 +78,17 @@ export default defineEventHandler(async (event) => {
     const path = pathOf(product.category_id)
     const googleCategory = [...path].reverse().map((item) => GOOGLE_CATEGORIES[item.slug]).find(Boolean)
     const current = Number(product.sale_price ?? product.price)
-    const description = [product.description, product.material ? `Materijal: ${product.material}` : '']
-      .filter(Boolean).join('\n\n') || `${product.name}. Svečana moda iz Mepas Malla u Mostaru.`
+    const categoryName = path.at(-1)?.name
+    // Bez vlastitog opisa: naziv, boja, kategorija i kako se kupuje (samo potvrđena pravila), da opis nije prazan.
+    const descriptionFor = (colorName: string) => [
+      product.description?.trim() || [
+        `${product.name} u boji ${colorName.toLowerCase()}${categoryName ? ` iz naše ponude: ${categoryName.toLowerCase()}` : ''}.`,
+        `Isprobajte u butiku ${siteName} u Mepas Mallu u Mostaru ili naručite s dostavom po BiH i plaćanjem pouzećem.`,
+      ].join(' '),
+      product.material ? `Materijal: ${product.material}` : '',
+    ].filter(Boolean).join('\n\n')
+    // Sve boje upućuju na glavnu boju kao canonical, kao i na stranici proizvoda (mainColor).
+    const main = mainColor(product.product_colors.map((color) => ({ ...color, images: color.product_images })))
 
     for (const color of product.product_colors) {
       const images = [...color.product_images].sort((a, b) => a.sort_order - b.sort_order).map((image) => imageUrl(image.path))
@@ -91,8 +100,9 @@ export default defineEventHandler(async (event) => {
           tag('id', size.id),
           tag('item_group_id', product.id),
           tag('title', `${product.name} ${color.name}, vel. ${size.size}`.slice(0, 150)),
-          tag('description', description.slice(0, MAX_DESCRIPTION)),
+          tag('description', descriptionFor(color.name).slice(0, MAX_DESCRIPTION)),
           tag('link', `${origin}/proizvod/${color.slug}`),
+          main ? tag('canonical_link', `${origin}/proizvod/${main.slug}`) : '',
           tag('image_link', images[0]),
           ...images.slice(1, 10).map((url) => tag('additional_image_link', url)),
           tag('availability', size.quantity > 0 ? 'in_stock' : 'out_of_stock'),

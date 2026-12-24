@@ -9,12 +9,12 @@ type Entry = { path: string; lastmod: string | null; images?: string[] }
 type ProductRow = {
   updated_at: string
   product_categories: { categories: { slug: string } | null }[]
-  product_colors: { slug: string; product_images: { path: string; sort_order: number }[] }[]
+  product_colors: { slug: string; sort_order: number; product_images: { path: string; sort_order: number }[] }[]
 }
 
 const escapeXml = (text: string) => text.replace(/[<>&'"]/g, (char) => `&#${char.charCodeAt(0)};`)
 
-// Svoj zapis dobiva svaka boja proizvoda (sa slikama, za Google pretragu slika), svaka kategorija
+// Svoj zapis dobiva glavna boja svakog proizvoda (sa slikama, za Google pretragu slika), svaka kategorija
 // s proizvodima ili tekstom te svaki objavljeni članak bloga. Sve se čita u stranicama po 1000 (fetchAllRows),
 // pa sitemap nema gornju granicu broja proizvoda. Netlify ga kešira 1 sat (routeRules u nuxt.config.ts).
 export default defineEventHandler(async (event) => {
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
   try {
     const products = await fetchAllRows<ProductRow>((from, to) => supabase
       .from('products')
-      .select('updated_at, categories!products_category_id_fkey!inner(slug, is_active), product_categories(categories(slug)), product_colors(slug, product_images(path, sort_order))')
+      .select('updated_at, categories!products_category_id_fkey!inner(slug, is_active), product_categories(categories(slug)), product_colors(slug, sort_order, product_images(path, sort_order))')
       .eq('is_visible', true)
       .eq('categories.is_active', true)
       .order('id')
@@ -40,14 +40,18 @@ export default defineEventHandler(async (event) => {
       for (const link of product.product_categories) {
         if (link.categories) categorySlugs.add(link.categories.slug)
       }
-      for (const color of product.product_colors) {
-        // Boja bez slike je prazna stranica koju Google ne indeksira, pa ne troši njegovo vrijeme (kao u Merchant feedu).
-        if (!color.product_images.length) continue
-        const images = [...color.product_images]
-          .sort((a, b) => a.sort_order - b.sort_order)
-          .slice(0, MAX_IMAGES_PER_URL)
-          .map((image) => imageUrl(image.path))
-        entries.push({ path: `/proizvod/${color.slug}`, lastmod: product.updated_at, images })
+      // Samo glavna boja (mainColor): ostale boje imaju canonical na nju, pa u sitemapu bi bile
+      // adrese koje Google ne treba indeksirati. Boja bez slike je prazna stranica, pa se preskače.
+      const main = mainColor(product.product_colors.map((color) => ({ ...color, images: color.product_images })))
+      if (main?.product_images.length) {
+        const sorted = <T extends { sort_order: number }>(items: T[]) => [...items].sort((a, b) => a.sort_order - b.sort_order)
+        // Slike glavne boje, pa glavna slika svake druge boje (vide se kao sličice za odabir boje).
+        const otherColors = sorted(product.product_colors).filter((color) => color.slug !== main.slug)
+        const images = [
+          ...sorted(main.product_images).slice(0, MAX_IMAGES_PER_URL),
+          ...otherColors.map((color) => sorted(color.product_images)[0]).filter((image) => image !== undefined),
+        ].map((image) => imageUrl(image.path))
+        entries.push({ path: `/proizvod/${main.slug}`, lastmod: product.updated_at, images })
       }
     }
 
