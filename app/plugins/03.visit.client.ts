@@ -7,6 +7,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   nuxtApp.hook('app:mounted', async () => {
     const route = useRoute()
     if (route.path.startsWith('/admin')) return
+    // Roboti (Googleov preglednik izvršava JavaScript) se ne broje, a svaki poziv /api/visit troši
+    // Netlifyjev mjesečni limit poziva servera. Server ih i sam odbacuje (BOT u server/api/visit.post.ts).
+    if (navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse|headless/i.test(navigator.userAgent)) return
 
     try {
       if (sessionStorage.getItem(SENT_KEY)) return
