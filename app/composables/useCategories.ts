@@ -4,6 +4,8 @@ export type CategoryInput = Pick<Category, 'name' | 'slug' | 'parent_id' | 'desc
 
 export function useCategories() {
   const supabase = useSupabase()
+  // Kategorija je u izborniku, putanji i podnožju svake stranice, pa izmjena briše sav keš (useCachePurge).
+  const { purgeAll } = useCachePurge()
 
   const categories = ref<Category[]>([])
   const isLoading = ref(true)
@@ -45,12 +47,14 @@ export function useCategories() {
       : supabase.from('categories').insert(payload)
     const { error } = await query.select('id').single()
     if (error) throw error
+    void purgeAll()
     await load()
   }
 
   async function remove(id: string) {
     const { error } = await supabase.from('categories').delete().eq('id', id).select('id').single()
     if (error) throw error
+    void purgeAll()
     await load()
   }
 
@@ -66,6 +70,7 @@ export function useCategories() {
       supabase.from('categories').update({ sort_order: index + 1 }).eq('id', neighbour.id),
     ])
     const failed = results.find((result) => result.error)
+    void purgeAll()
     await load()
     if (failed) throw failed.error
   }

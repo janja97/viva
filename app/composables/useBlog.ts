@@ -38,6 +38,8 @@ export function useBlog() {
 // Admin (/admin/blog). Pišu i objavljuju admin i super admin (RLS, migracija 0037).
 export function useBlogAdmin() {
   const supabase = useSupabase()
+  // Izmjena članka briše iz keša blog, popise i sitemap (useCachePurge).
+  const { purgeBlog } = useCachePurge()
   const storage = supabase.storage.from(PRODUCT_IMAGES_BUCKET)
 
   const posts = ref<BlogPost[]>([])
@@ -62,6 +64,7 @@ export function useBlogAdmin() {
       : supabase.from('blog_posts').insert(input)
     const { error } = await query.select('id').single()
     if (error) throw error
+    void purgeBlog()
     await load()
   }
 
@@ -69,6 +72,7 @@ export function useBlogAdmin() {
     const { error } = await supabase.from('blog_posts').delete().eq('id', post.id).select('id').single()
     if (error) throw error
     if (post.cover_path) await storage.remove([post.cover_path])
+    void purgeBlog()
     await load()
   }
 

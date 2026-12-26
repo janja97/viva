@@ -73,5 +73,7 @@ const updatedText = computed(() => {
       </div>
       <BaseAlert v-if="saveError" type="error">{{ saveError }}</BaseAlert>
     </form>
+
+    <SettingsCacheCard v-if="canWrite" class="mt-4 max-w-3xl" />
   </div>
 </template>

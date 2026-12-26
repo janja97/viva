@@ -26,6 +26,8 @@ export function useShopPromoPage(slug: string) {
 // jer svaka treba i svoju datoteku u app/pages.
 export function usePromoPages() {
   const supabase = useSupabase()
+  // Akcijska stranica mijenja izbornik i (Čišćenje zaliha) popise proizvoda, pa briše sav keš (useCachePurge).
+  const { purgeAll } = useCachePurge()
 
   const pages = ref<PromoPageWithCampaigns[]>([])
   const isLoading = ref(true)
@@ -54,6 +56,7 @@ export function usePromoPages() {
   async function save(id: string, input: PromoPageInput, campaignIds: string[]) {
     const { error } = await supabase.rpc('save_promo_page', { p_id: id, p_page: input, p_campaign_ids: campaignIds })
     if (error) throw error
+    void purgeAll()
     await load()
   }
 

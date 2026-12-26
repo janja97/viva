@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import { CACHE_TAGS } from './shared/utils/cacheTags'
 
 // Netlify pri izgradnji postavlja CONTEXT: production, deploy-preview ili branch-deploy. Projekt nema Node tipove.
 const NETLIFY_CONTEXT = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CONTEXT ?? ''
@@ -21,7 +22,14 @@ const OLD_CATEGORY_REDIRECTS: Record<string, string> = {
 // Netlify po zadanom kešira svaku adresu s drukčijim parametrima zasebno, pa bi fbclid (Instagram, Facebook),
 // gclid i srsltid (Google), utm_* i _b (payload) svaki put pokretali server. Ovako ih keš zanemaruje.
 const CACHE_VARY = 'query=stranica|boja|velicina|od|do|poredaj|snizeno|dostupno|duljina|peta|kategorija|popust'
-const cached = (seconds: number) => ({ isr: seconds, headers: { 'Netlify-Vary': CACHE_VARY } })
+// Oznake za brisanje iz keša nakon izmjene u adminu (shared/utils/cacheTags.ts, server/api/admin/cache-purge.post.ts).
+// Stranica proizvoda sama dodaje oznaku svog proizvoda (pages/proizvod/[slug].vue).
+const cached = (seconds: number, tags: string[] = []) => ({
+  isr: seconds,
+  headers: { 'Netlify-Vary': CACHE_VARY, 'Netlify-Cache-Tag': [CACHE_TAGS.all, ...tags].join(',') },
+})
+const DAY = 86400
+const WEEK = 7 * DAY
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
@@ -68,10 +76,11 @@ export default defineNuxtConfig({
       previewDeploy: ['branch-deploy', 'deploy-preview'].includes(NETLIFY_CONTEXT),
     },
   },
-  // Keširanje javnih stranica na Netlifyjevom CDN-u (cached(sekunde)). Kupac dobiva gotovu stranicu odmah,
-  // a Netlify je u pozadini osvježava iz baze. Novi deploy briše sav keš.
+  // Keširanje javnih stranica na Netlifyjevom CDN-u (cached(sekunde, oznake)). Kupac dobiva gotovu stranicu odmah.
   // Besplatni Netlify ima 125.000 poziva servera mjesečno (prosinac 2026. prekoračeno), a svako slaganje
-  // stranice je jedan poziv. Zato su trajanja duža, a keš razlikuje samo parametre koje stranica koristi (CACHE_VARY).
+  // stranice je jedan poziv. Zato je stranica u kešu tjedan dana i ne slaže se ponovno dok je nešto ne promijeni:
+  // spremanje u adminu briše samo pogođene stranice (useCachePurge), a deploy briše sav keš.
+  // Keš razlikuje samo parametre koje stranica koristi (CACHE_VARY).
   // Košarica, lista želja, pretraga, odjava, /api i admin se ne keširaju, jer ovise o kupcu.
   // Prijava člana tima odlučuje se u pregledniku, pa keš ne miješa kupce i tim.
   routeRules: {
@@ -80,32 +89,33 @@ export default defineNuxtConfig({
       ssr: false,
       headers: { 'X-Robots-Tag': 'noindex, nofollow' },
     },
-    // Proizvodi, cijene i zalihe: najviše 30 minuta stari podaci (košarica i narudžba zalihu provjeravaju uživo).
-    '/': cached(1800),
-    '/proizvodi': cached(1800),
-    '/kategorija/**': cached(1800),
-    '/proizvod/**': cached(1800),
-    // Akcija ima odbrojavanje i stanje (uskoro, u tijeku), pa kraće.
-    '/ciscenje-zaliha': cached(300),
-    // Tekstualne stranice (kontakt i radno vrijeme dolaze iz postavki): 6 sati.
-    '/o-nama': cached(21600),
-    '/kontakt': cached(21600),
-    '/dostava': cached(21600),
-    '/povrat-i-zamjena': cached(21600),
-    '/kupovina-u-mostaru': cached(21600),
-    '/poklon-bon': cached(21600),
-    '/uvjeti-kupnje': cached(21600),
-    '/politika-privatnosti': cached(21600),
-    '/blog': cached(3600),
-    '/blog/**': cached(3600),
-    // Sitemap i Merchant feed čitaju cijelu bazu, a Google ih dohvaća rijetko: 6 sati.
-    '/sitemap.xml': cached(21600),
-    '/merchant-feed.xml': cached(21600),
-    // Sažetak trgovine za AI asistente (server/routes/llms.txt.ts).
-    '/llms.txt': cached(21600),
+    // Proizvodi, cijene i zalihe: do izmjene u adminu, a najviše tjedan dana (košarica i narudžba provjeravaju
+    // zalihu i cijenu uživo). Kampanja koja počne ili završi sama, po datumu, vidi se tek nakon "Osvježi web"
+    // u Postavkama ili nakon tjedan dana, jer se tada ništa ne sprema u adminu.
+    '/': cached(WEEK, [CACHE_TAGS.listings]),
+    '/proizvodi': cached(WEEK, [CACHE_TAGS.listings]),
+    '/kategorija/**': cached(WEEK, [CACHE_TAGS.listings]),
+    '/proizvod/**': cached(WEEK),
+    // Akcija ima stanje po datumu (uskoro, u tijeku), pa najviše sat vremena.
+    '/ciscenje-zaliha': cached(3600, [CACHE_TAGS.listings]),
+    // Tekstualne stranice (kontakt i radno vrijeme u podnožju dolaze iz postavki).
+    '/o-nama': cached(WEEK),
+    '/kontakt': cached(WEEK),
+    '/dostava': cached(WEEK),
+    '/povrat-i-zamjena': cached(WEEK),
+    '/kupovina-u-mostaru': cached(WEEK),
+    '/poklon-bon': cached(WEEK),
+    '/uvjeti-kupnje': cached(WEEK),
+    '/politika-privatnosti': cached(WEEK),
+    '/blog': cached(WEEK, [CACHE_TAGS.blog]),
+    '/blog/**': cached(WEEK, [CACHE_TAGS.blog]),
+    // Sitemap, Merchant feed i sažetak za AI asistente (server/routes/llms.txt.ts) čitaju cijelu bazu.
+    '/sitemap.xml': cached(DAY, [CACHE_TAGS.listings, CACHE_TAGS.blog]),
+    '/merchant-feed.xml': cached(DAY, [CACHE_TAGS.listings]),
+    '/llms.txt': cached(DAY, [CACHE_TAGS.listings]),
     // robots.txt i ikone za mobitel (manifest preglednik traži pri svakom posjetu) mijenjaju se samo deployem.
-    '/robots.txt': cached(86400),
-    '/site.webmanifest': cached(86400),
+    '/robots.txt': cached(WEEK),
+    '/site.webmanifest': cached(WEEK),
     // Stare adrese kategorija (katalog prije studenog 2026.), koje Google još traži: 301 na nove.
     // Ne stvaraj kategoriju s ovim slugom, jer bi je preusmjerenje skrilo.
     ...Object.fromEntries(

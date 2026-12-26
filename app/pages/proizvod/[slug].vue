@@ -26,6 +26,8 @@ if (!data.value) {
 }
 
 const { product, colors, color } = data.value
+// Oznaka u kešu: spremanje ovog proizvoda u adminu briše iz keša sve njegove boje (useCachePurge).
+useResponseHeader('Netlify-Cache-Tag').value = [CACHE_TAGS.all, productCacheTag(product.id)].join(',')
 const category = product.categories
 // Nadređene kategorije glavne kategorije proizvoda, za putanju.
 const parents = categoryPath(allCategories.value ?? [], product.category_id).slice(0, -1)

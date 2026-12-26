@@ -85,6 +85,8 @@ export function toProductPayload(form: ProductForm): ProductPayload {
 
 export function useProducts() {
   const supabase = useSupabase()
+  // Svaka izmjena briše iz keša stranice tih proizvoda i popise (useCachePurge). Ne čeka se, da admin ne usporava.
+  const { purgeProducts } = useCachePurge()
 
   async function fetchForm(id: string): Promise<ProductForm | null> {
     const { data, error } = await supabase
@@ -144,6 +146,7 @@ export function useProducts() {
   async function save(form: ProductForm) {
     const { error } = await supabase.rpc('save_product_with_categories', { payload: toProductPayload(form) })
     if (error) throw error
+    void purgeProducts([form.id])
   }
 
   // Sve radnje ispod primaju jedan ili više proizvoda i vraćaju broj promijenjenih.
@@ -152,6 +155,7 @@ export function useProducts() {
   async function archive(ids: string[]) {
     const { data: paths, error } = await supabase.rpc('archive_products', { p_ids: ids })
     if (error) throw error
+    void purgeProducts(ids)
     if (paths?.length) await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove(paths)
   }
 
@@ -164,6 +168,7 @@ export function useProducts() {
       if (error) throw error
       restored += data.length
     }
+    void purgeProducts(ids)
     return restored
   }
 
@@ -191,6 +196,7 @@ export function useProducts() {
       if (paths.length) await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove(paths)
     }
     if (!removed) throw Object.assign(new Error(''), { code: '42501' })
+    void purgeProducts(ids)
     return removed
   }
 
@@ -198,6 +204,7 @@ export function useProducts() {
   async function bulkUpdate(ids: string[], changes: BulkProductChanges) {
     const { data, error } = await supabase.rpc('bulk_update_products', { p_ids: ids, p_changes: changes })
     if (error) throw error
+    void purgeProducts(ids)
     return data
   }
 
@@ -205,6 +212,7 @@ export function useProducts() {
   async function setPromoPage(ids: string[], on: boolean) {
     const { data, error } = await supabase.rpc('set_promo_page_products', { p_slug: EXCLUSIVE_PROMO_PAGE.slug, p_ids: ids, p_on: on })
     if (error) throw error
+    void purgeProducts(ids)
     return data
   }
 
@@ -227,6 +235,7 @@ export function useProducts() {
   async function adjustStock(productId: string, changes: { size_id: string; delta: number }[]) {
     const { error } = await supabase.rpc('adjust_product_stock', { p_product_id: productId, p_changes: changes })
     if (error) throw error
+    void purgeProducts([productId])
   }
 
   async function fetchBrands() {
