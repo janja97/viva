@@ -16,7 +16,7 @@ const escapeXml = (text: string) => text.replace(/[<>&'"]/g, (char) => `&#${char
 
 // Svoj zapis dobiva glavna boja svakog proizvoda (sa slikama, za Google pretragu slika), svaka kategorija
 // s proizvodima ili tekstom te svaki objavljeni članak bloga. Sve se čita u stranicama po 1000 (fetchAllRows),
-// pa sitemap nema gornju granicu broja proizvoda. Netlify ga kešira 1 sat (routeRules u nuxt.config.ts).
+// pa sitemap nema gornju granicu broja proizvoda. Slaže se pri objavi (nuxt.config.ts).
 export default defineEventHandler(async (event) => {
   const { siteUrl, supabaseUrl, supabasePublishableKey } = useRuntimeConfig(event).public
   const origin = (siteUrl || getRequestURL(event).origin).replace(/\/$/, '')

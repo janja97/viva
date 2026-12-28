@@ -27,8 +27,6 @@ export function campaignOptionLabel(campaign: Campaign) {
 
 export function useCampaigns() {
   const supabase = useSupabase()
-  // Kampanja mijenja cijene na proizvodima i popisima, pa izmjena briše sav keš (useCachePurge).
-  const { purgeAll } = useCachePurge()
 
   const campaigns = ref<Campaign[]>([])
   // Broj aktivnih (nearhiviranih) proizvoda po kampanji.
@@ -68,7 +66,6 @@ export function useCampaigns() {
       : supabase.from('campaigns').insert(input)
     const { error } = await query.select('id').single()
     if (error) throw error
-    void purgeAll()
     await load()
   }
 
@@ -76,7 +73,6 @@ export function useCampaigns() {
     if (!ids.length) return
     const { error } = await supabase.from('campaigns').update({ is_paused: isPaused }).in('id', ids).select('id')
     if (error) throw error
-    void purgeAll()
     await load()
   }
 
@@ -84,7 +80,6 @@ export function useCampaigns() {
   async function remove(id: string) {
     const { error } = await supabase.from('campaigns').delete().eq('id', id).select('id').single()
     if (error) throw error
-    void purgeAll()
     await load()
   }
 

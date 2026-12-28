@@ -1,6 +1,6 @@
-import type { H3Event } from 'h3'
+import type { ApiContext } from './context.ts'
 
-type NewsletterCode = { code: string; percent: number; expires_at: string; unsubscribe_token: string }
+export type NewsletterCode = { code: string; percent: number; expires_at: string; unsubscribe_token: string }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
@@ -18,28 +18,30 @@ function codeEmailHtml({ code, percent, expires_at: expiresAt }: NewsletterCode,
 }
 
 // Šalje kod kroz Resend. Bez NUXT_RESEND_API_KEY i NUXT_NEWSLETTER_FROM prijava se ipak spremi, a e-mail se ne šalje.
-export async function sendNewsletterCode(event: H3Event, email: string, code: NewsletterCode) {
-  const config = useRuntimeConfig(event)
-  if (!config.resendApiKey || !config.newsletterFrom) {
+export async function sendNewsletterCode(ctx: ApiContext, email: string, code: NewsletterCode) {
+  const resendApiKey = ctx.env('NUXT_RESEND_API_KEY')
+  const newsletterFrom = ctx.env('NUXT_NEWSLETTER_FROM')
+  if (!resendApiKey || !newsletterFrom) {
     console.warn('Newsletter: e-mail s kodom nije poslan, jer nisu postavljeni NUXT_RESEND_API_KEY i NUXT_NEWSLETTER_FROM.')
     return false
   }
 
-  const siteName = config.public.siteName || 'Boutique Viva'
-  const siteUrl = (config.public.siteUrl || getRequestURL(event).origin).replace(/\/$/, '')
+  const siteName = ctx.env('NUXT_PUBLIC_SITE_NAME') || 'Boutique Viva'
+  const siteUrl = ctx.env('NUXT_PUBLIC_SITE_URL').replace(/\/$/, '')
   // Poveznica vodi na /odjava, gdje se odjava potvrđuje gumbom, pa je skeneri poveznica u e-mailu ne pokrenu sami.
   const unsubscribeUrl = `${siteUrl}/odjava?token=${encodeURIComponent(code.unsubscribe_token)}`
 
-  await $fetch('https://api.resend.com/emails', {
+  const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${config.resendApiKey}` },
-    body: {
-      from: config.newsletterFrom,
+    headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: newsletterFrom,
       to: [email],
       subject: `Vaš kod za ${code.percent} % popusta`,
       html: codeEmailHtml(code, siteName, siteUrl, unsubscribeUrl),
       headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
-    },
+    }),
   })
+  if (!response.ok) throw new Error(`Resend ${response.status}: ${await response.text()}`)
   return true
 }

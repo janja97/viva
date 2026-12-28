@@ -2,7 +2,7 @@
 import { WEEK_DAYS } from '~/config/store'
 
 // Radno vrijeme po danima (iz postavki trgovine). Današnji dan se ističe tek u pregledniku,
-// jer se stranica kešira na serveru i ne zna kupčev dan.
+// jer se stranica slaže pri objavi i ne zna kupčev dan.
 const { settings } = useStoreSettings()
 
 const today = ref<string | null>(null)

@@ -660,6 +660,8 @@ export type Database = {
       shop_check_promo: { Args: { p_code: string }; Returns: { code: string; percent: number } }
       newsletter_unsubscribe: { Args: { p_token: string }; Returns: undefined }
       shop_promo_page: { Args: { p_slug: string }; Returns: ShopPromoPage | null }
+      shop_site_changed_at: { Args: Record<string, never>; Returns: string }
+      request_site_build: { Args: Record<string, never>; Returns: 'requested' | 'recent' | 'no_hook' }
       shop_product_redirect: { Args: { p_color_slug: string }; Returns: { status: 'archived' | 'not_archived' | 'unknown'; category_slug?: string | null } }
       save_promo_page: { Args: { p_id: string; p_page: PromoPageInput; p_campaign_ids: string[] }; Returns: undefined }
       newsletter_unsubscribe_email: { Args: { p_email: string }; Returns: undefined }

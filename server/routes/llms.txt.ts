@@ -6,7 +6,7 @@ import type { StoreSettings } from '../../app/types/database'
 
 // /llms.txt: sažetak trgovine za AI asistente (ChatGPT, Claude, Perplexity, Gemini), po prijedlogu llmstxt.org.
 // Kategorije, kontakt, radno vrijeme i poštarina čitaju se iz baze, pa datoteka ostaje točna bez ručnog uređivanja.
-// Smiju se navoditi samo potvrđene tvrdnje (iste kao na webu). Netlify je kešira 1 sat (routeRules).
+// Smiju se navoditi samo potvrđene tvrdnje (iste kao na webu). Slaže se pri objavi (nuxt.config.ts).
 type CategoryRow = { id: string; parent_id: string | null; name: string; slug: string; description: string | null; sort_order: number }
 
 const PAGES = [

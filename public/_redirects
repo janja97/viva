@@ -1,0 +1,4 @@
+# Admin nema gotove datoteke, pa dobiva praznu aplikaciju. Nuxt pri objavi ispod dodaje stare kategorije (301)
+# i "/* /404.html 404": ista aplikacija sa statusom 404, pa kupac vidi i proizvod dodan nakon zadnje objave.
+/admin /200.html 200
+/admin/* /200.html 200

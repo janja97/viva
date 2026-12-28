@@ -5,8 +5,6 @@ import type { OpeningHoursDay, StoreSettings, StoreSettingsInput } from '~/types
 // Ako baza ne odgovori, web radi sa zadanim vrijednostima iz config/store.ts.
 export function useStoreSettings() {
   const supabase = useSupabase()
-  // Kontakt, radno vrijeme i obavijest su na svakoj stranici, pa spremanje briše sav keš (useCachePurge).
-  const { purgeAll } = useCachePurge()
 
   const asyncData = useAsyncData(
     'store-settings',
@@ -38,7 +36,6 @@ export function useStoreSettings() {
   async function save(input: StoreSettingsInput) {
     const { error } = await supabase.from('store_settings').update(input).eq('id', true)
     if (error) throw error
-    void purgeAll()
     await refresh()
   }
 
