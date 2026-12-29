@@ -9,3 +9,10 @@ dist
 .env
 .env.*
 !.env.example
+
+# Jednokratni SQL upiti (opisi, SEO tekstovi, čišćenje) ostaju samo na laptopu
+supabase/jednokratno/
+
+# Samo za nas: upute za Claude i originalne fotografije (web koristi smanjene kopije iz public/)
+CLAUDE.md
+originals/
