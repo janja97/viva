@@ -66,8 +66,8 @@ const arrowClass = 'hidden size-11 cursor-pointer items-center justify-center bo
       @focusin="isPaused = true"
       @focusout="isPaused = false"
     >
-      <li v-for="(card, index) in cards" :key="card.id" class="w-[46%] flex-none snap-start sm:w-[31%] lg:w-[23.5%]">
-        <ProductCard :card="card" :eager="index < 2" is-new />
+      <li v-for="card in cards" :key="card.id" class="w-[46%] flex-none snap-start sm:w-[31%] lg:w-[23.5%]">
+        <ProductCard :card="card" is-new />
       </li>
     </ul>
   </section>

@@ -35,7 +35,10 @@ export default defineNuxtConfig({
   // Samo za `npm run dev`. Bez zadane adrese Nuxt 4.6 daje `{}`, a @nuxt/cli 4.0 tada pada
   // ("options.hostname.toLowerCase is not a function").
   devServer: { host: 'localhost' },
-  css: ['~/assets/css/main.css'],
+  // Jost je na svim stranicama, pa je ovdje (a ne u rasporedima) da i on ide u stranicu, bez zasebne CSS datoteke.
+  css: ['@fontsource-variable/jost', '~/assets/css/main.css'],
+  // CSS je u samoj stranici, pa prvi prikaz ne čeka zasebnu datoteku (brži FCP i LCP na mobitelu).
+  features: { inlineStyles: true },
   // Komponente se zovu samo po imenu datoteke, bez prefiksa mape.
   components: [{ path: '~/components', pathPrefix: false }],
   vite: {

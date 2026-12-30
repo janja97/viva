@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import '@fontsource-variable/cormorant-garamond/wght.css'
 import '@fontsource-variable/cormorant-garamond/wght-italic.css'
-import '@fontsource-variable/jost'
 </script>
 
 <template>
