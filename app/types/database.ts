@@ -63,10 +63,9 @@ export type StoreSettings = {
   // Kako kupac naručuje iz košarice (migracija 0035).
   order_channel: OrderChannel
   updated_at: string
-  updated_by_email: string | null
 }
 
-export type StoreSettingsInput = Omit<StoreSettings, 'id' | 'updated_at' | 'updated_by_email'>
+export type StoreSettingsInput = Omit<StoreSettings, 'id' | 'updated_at'>
 
 // Odbrojavanje do akcije na webu (migracija 0032). Samo prikaz, bez sniženja.
 export type Countdown = {
@@ -661,6 +660,7 @@ export type Database = {
       newsletter_unsubscribe: { Args: { p_token: string }; Returns: undefined }
       shop_promo_page: { Args: { p_slug: string }; Returns: ShopPromoPage | null }
       shop_site_changed_at: { Args: Record<string, never>; Returns: string }
+      admin_settings_updated_by: { Args: Record<string, never>; Returns: string | null }
       request_site_build: { Args: Record<string, never>; Returns: 'requested' | 'recent' | 'no_hook' }
       shop_product_redirect: { Args: { p_color_slug: string }; Returns: { status: 'archived' | 'not_archived' | 'unknown'; category_slug?: string | null } }
       save_promo_page: { Args: { p_id: string; p_page: PromoPageInput; p_campaign_ids: string[] }; Returns: undefined }

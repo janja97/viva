@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { HOME_FAQ } from '../../app/config/home'
-import { COMPANY, DEFAULT_STORE_SETTINGS, DELIVERY, EXCHANGE, STORE, WEEK_DAYS } from '../../app/config/store'
+import { COMPANY, DEFAULT_STORE_SETTINGS, DELIVERY, EXCHANGE, PUBLIC_SETTINGS_COLUMNS, STORE, WEEK_DAYS } from '../../app/config/store'
 import { fillYear } from '../../app/utils/seasonYear'
 import type { StoreSettings } from '../../app/types/database'
 
@@ -19,6 +19,20 @@ const PAGES = [
   ['/blog', 'Savjeti', 'savjeti za odabir svečane i maturalne haljine'],
 ] as const
 
+// Što kupac traži i koja kategorija tome odgovara. Isključene kategorije se preskaču.
+const NEEDS: [need: string, slugs: string[]][] = [
+  ['Svečana haljina (svadba, kuma, gala večer, obiteljska proslava)', ['svecane-haljine', 'koktel-haljine']],
+  ['Haljina za veliku ili malu maturu', ['maturalne-haljine', 'svecane-haljine', 'koktel-haljine']],
+  ['Haljina za mamu za pričest, krizmu ili krštenje', ['svecane-haljine', 'lezerne-haljine']],
+  ['Haljina za posao i svaki dan', ['lezerne-haljine']],
+  ['Žensko odijelo ili komplet', ['zenska-odijela', 'kompleti']],
+  ['Cipele na petu, štikle i salonke', ['salonke', 'polusalonke', 'sandale']],
+  ['Ženske čizme', ['cizme']],
+  ['Ravna obuća', ['mokasine', 'baletanke']],
+  ['Torbica uz svečanu haljinu', ['svecane-torbice']],
+  ['Kaput ili jakna', ['kaputi', 'jakne']],
+]
+
 export default defineEventHandler(async (event) => {
   const { siteUrl, siteName, supabaseUrl, supabasePublishableKey, previewDeploy } = useRuntimeConfig(event).public
   const origin = (siteUrl || getRequestURL(event).origin).replace(/\/$/, '')
@@ -29,7 +43,7 @@ export default defineEventHandler(async (event) => {
   const supabase = createClient(supabaseUrl, supabasePublishableKey, { auth: { persistSession: false } })
   const [{ data: categoryData }, { data: settingsData }] = await Promise.all([
     supabase.from('categories').select('id, parent_id, name, slug, description, sort_order').eq('is_active', true).order('sort_order'),
-    supabase.from('store_settings').select('*').maybeSingle(),
+    supabase.from('store_settings').select(PUBLIC_SETTINGS_COLUMNS).maybeSingle(),
   ])
   const categories = (categoryData ?? []) as CategoryRow[]
   const settings = { ...DEFAULT_STORE_SETTINGS, ...(settingsData as StoreSettings | null) }
@@ -44,6 +58,12 @@ export default defineEventHandler(async (event) => {
       `- ${link(main)}`,
       ...categories.filter((child) => child.parent_id === main.id).map((child) => `  - ${link(child)}`),
     ])
+
+  const needLines = NEEDS.flatMap(([need, slugs]) => {
+    const links = slugs.flatMap((slug) => categories.filter((item) => item.slug === slug))
+      .map((item) => `[${item.name}](${origin}/kategorija/${item.slug})`)
+    return links.length ? [`- ${need}: ${links.join(', ')}`] : []
+  })
 
   const hours = settings.opening_hours
     .map(({ day, closed, opens, closes }) => `${WEEK_DAYS.find((item) => item.value === day)?.label ?? day}: ${closed ? 'zatvoreno' : `${opens}–${closes}`}`)
@@ -71,6 +91,12 @@ export default defineEventHandler(async (event) => {
     ...contact.map((line) => `- ${line}`),
     `- Tvrtka: ${COMPANY.name}`,
     '',
+    '## Što kupci traže i gdje je to u ponudi',
+    '',
+    `Za kupnju u Mostaru i Hercegovini te online unutar cijele Bosne i Hercegovine:`,
+    '',
+    ...needLines,
+    '',
     '## Kategorije',
     '',
     `- [Sva kolekcija](${origin}/proizvodi)`,
@@ -88,6 +114,7 @@ export default defineEventHandler(async (event) => {
     `- [Uvjeti kupnje](${origin}/uvjeti-kupnje)`,
     `- [Politika privatnosti](${origin}/politika-privatnosti)`,
     `- [Sitemap](${origin}/sitemap.xml): sve stranice proizvoda (svaka boja ima svoju adresu)`,
+    `- [Popis proizvoda](${origin}/merchant-feed.xml): cijene, boje, veličine i dostupnost u trenutku zadnje objave`,
     '',
   ].join('\n')
 })

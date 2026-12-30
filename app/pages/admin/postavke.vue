@@ -7,14 +7,15 @@ usePageSeo({ title: 'Postavke', noindex: true })
 // Postavke mijenjaju samo admin i super admin (RLS u migraciji 0029). Čitatelj stranicu ne vidi u izborniku.
 const { can } = usePermissions()
 const canWrite = computed(() => can('write'))
-const { settings, save, refresh } = useStoreSettings()
+const { settings, save, refresh, fetchUpdatedBy } = useStoreSettings()
 
 const form = ref<StoreSettingsInput | null>(null)
 const isSaving = ref(false)
 const saveError = ref('')
 const saved = ref(false)
+const updatedBy = ref('')
 
-function toForm({ id: _id, updated_at: _updatedAt, updated_by_email: _updatedBy, ...input }: StoreSettings): StoreSettingsInput {
+function toForm({ id: _id, updated_at: _updatedAt, ...input }: StoreSettings): StoreSettingsInput {
   return structuredClone({ ...input, shipping_price: Number(input.shipping_price), free_shipping_above: Number(input.free_shipping_above) })
 }
 
@@ -22,6 +23,7 @@ function toForm({ id: _id, updated_at: _updatedAt, updated_by_email: _updatedBy,
 onMounted(async () => {
   await refresh()
   form.value = toForm(settings.value)
+  updatedBy.value = await fetchUpdatedBy()
 })
 
 async function submit() {
@@ -33,6 +35,7 @@ async function submit() {
     await save(form.value)
     form.value = toForm(settings.value)
     saved.value = true
+    updatedBy.value = await fetchUpdatedBy()
   } catch (error) {
     // Provjere u bazi (migracija 0029) odbijaju neispravan telefon, e-mail, adresu mreže ili iznos.
     saveError.value = (error as { code?: string }).code === '23514'
@@ -44,9 +47,9 @@ async function submit() {
 }
 
 const updatedText = computed(() => {
-  if (!settings.value.updated_at || !settings.value.updated_by_email) return ''
+  if (!settings.value.updated_at || !updatedBy.value) return ''
   const date = new Intl.DateTimeFormat('hr-HR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(settings.value.updated_at))
-  return `Zadnja izmjena: ${date}, ${settings.value.updated_by_email}`
+  return `Zadnja izmjena: ${date}, ${updatedBy.value}`
 })
 </script>
 

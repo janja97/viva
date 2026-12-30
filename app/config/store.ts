@@ -109,8 +109,11 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   // Rezerva je obrazac na webu, kako bi narudžbe radile i prije migracije 0035.
   order_channel: 'web',
   updated_at: '',
-  updated_by_email: null,
 }
+
+// Stupci postavki koje smiju vidjeti svi (migracija 0053). Tko ih je zadnji mijenjao vidi samo tim, pa se ovdje ne čita:
+// inače bi taj e-mail završio u kodu svake stranice.
+export const PUBLIC_SETTINGS_COLUMNS = 'id, phone, whatsapp, viber, email, instagram_url, facebook_url, tiktok_url, opening_hours, shipping_price, free_shipping_above, announcement_enabled, announcement_text, order_channel, updated_at'
 
 // Poštarina je besplatna za narudžbe veće od praga. Isto pravilo ima shipping_for u bazi.
 export const shippingFor = (subtotal: number, settings: Pick<StoreSettings, 'shipping_price' | 'free_shipping_above'>) =>

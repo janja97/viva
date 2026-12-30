@@ -172,8 +172,16 @@ export const HOME_SERVICES = [
 // Sve tvrdnje potvrdila je vlasnica (studeni 2026.). Adresa poslovnice u Sarajevu još nije poznata.
 export const HOME_FAQ = [
   {
+    question: 'Gdje kupiti svečanu haljinu u Mostaru?',
+    answer: 'U butiku Boutique Viva u Mepas Mallu, na 3. katu. Imamo svečane i maturalne haljine te haljine za svadbu, u veličinama od 36 do 58 ovisno o modelu. Možete isprobati više modela, bez najave.',
+  },
+  {
+    question: 'Gdje kupiti ženske cipele na petu i čizme u Mostaru?',
+    answer: 'U istoj trgovini, Boutique Viva u Mepas Mallu, uz haljinu možete odabrati i cipele na petu, čizme, torbicu i nakit. Ako ne možete doći, naručite online s dostavom po cijeloj BiH.',
+  },
+  {
     question: 'Gdje se nalazi trgovina Viva?',
-    answer: 'U Mepas Mallu u Mostaru, Kardinala Stepinca bb . Imamo i poslovnicu u Sarajevu. Parking je u garaži Mepas Malla i naplaćuje se.',
+    answer: 'U Mepas Mallu u Mostaru, Kardinala Stepinca bb. Imamo i poslovnicu u Sarajevu. Parking je u garaži Mepas Malla i naplaćuje se.',
   },
   {
     question: 'Imate li maturalne haljine?',

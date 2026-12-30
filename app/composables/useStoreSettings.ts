@@ -1,4 +1,4 @@
-import { DEFAULT_STORE_SETTINGS, WEEK_DAYS, shippingFor as shippingForSettings } from '~/config/store'
+import { DEFAULT_STORE_SETTINGS, PUBLIC_SETTINGS_COLUMNS, WEEK_DAYS, shippingFor as shippingForSettings } from '~/config/store'
 import type { OpeningHoursDay, StoreSettings, StoreSettingsInput } from '~/types/database'
 
 // Postavke trgovine (tablica store_settings) za web i admin. Učitavaju se jednom za cijelu stranicu (SSR).
@@ -9,7 +9,7 @@ export function useStoreSettings() {
   const asyncData = useAsyncData(
     'store-settings',
     async (): Promise<StoreSettings> => {
-      const { data: row, error } = await supabase.from('store_settings').select('*').maybeSingle()
+      const { data: row, error } = await supabase.from('store_settings').select(PUBLIC_SETTINGS_COLUMNS).maybeSingle()
       if (error) throw error
       return row ?? DEFAULT_STORE_SETTINGS
     },
@@ -39,7 +39,13 @@ export function useStoreSettings() {
     await refresh()
   }
 
-  return { settings, hoursText, socialLinks, shippingFor, save, refresh, ready }
+  // Samo za admin: e-mail osobe koja je zadnja mijenjala postavke (prije migracije 0053 prazno).
+  async function fetchUpdatedBy() {
+    const { data: email } = await supabase.rpc('admin_settings_updated_by')
+    return email ?? ''
+  }
+
+  return { settings, hoursText, socialLinks, shippingFor, save, refresh, ready, fetchUpdatedBy }
 }
 
 function groupHours(days: OpeningHoursDay[]) {
