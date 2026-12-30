@@ -101,19 +101,23 @@ async function completeLook() {
   return cards.filter(isOther).slice(0, 4)
 }
 
+const storeName = useRuntimeConfig().public.siteName
+
 // Tekst za proizvod bez vlastitog opisa (stvarni podaci i pravila kupnje), da stranica nije samo naziv i cijena.
-const fallbackText = product.description?.trim()
-  ? ''
-  : productFallbackText({
-      name: product.name,
-      colorName: color.name,
-      categoryName: category.name,
-      storeOnly: product.store_only,
-      dressLength: product.dress_length,
-      heelHeight: product.heel_height,
-      sizesInStock: color.sizes.filter((size) => size.quantity > 0).map((size) => size.size),
-      storeName: useRuntimeConfig().public.siteName,
-    })
+function fallbackTextFor(item: (typeof colors)[number]) {
+  return productFallbackText({
+    name: product.name,
+    colorName: item.name,
+    categoryName: category.name,
+    storeOnly: product.store_only,
+    dressLength: product.dress_length,
+    heelHeight: product.heel_height,
+    sizesInStock: item.sizes.filter((size) => size.quantity > 0).map((size) => size.size),
+    storeName,
+  })
+}
+const ownDescription = product.description?.trim() ?? ''
+const fallbackText = ownDescription ? '' : fallbackTextFor(color)
 
 const seoInput = {
   name: product.name,
@@ -173,6 +177,8 @@ function variantJsonLd(item: ProductColor) {
     '@type': 'Product',
     '@id': `${variantUrl}#product`,
     name: `${product.name} ${item.name}`,
+    // Google svaku boju čita kao zaseban proizvod, pa opis grupe nije dovoljan. Isti tekst kupac vidi na stranici te boje.
+    description: ownDescription || fallbackTextFor(item),
     brand,
     color: item.base_color ?? item.name,
     // Veličine koje su na stanju (Google ih koristi kod varijanti odjeće i obuće).
